@@ -14,7 +14,7 @@ def t(duration: float) -> str:
     elif duration < 60:
         return f"{duration:0.3f}s"
     else:
-        return f"{duration//60}min{int(duration%60)}s"
+        return f"{int(duration // 60)}min{int(duration % 60)}s"
 
 
 def make_object(object_ref: str, *args: Any, **kwargs: Any) -> Any:
