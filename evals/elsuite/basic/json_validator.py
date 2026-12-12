@@ -7,9 +7,13 @@ import evals.record
 from evals.api import CompletionFn
 
 
+def _reject_nonfinite_constant(token: str) -> None:
+    raise ValueError(f"{token} is not valid JSON")
+
+
 def is_valid_json(s):
     try:
-        json.loads(s)
+        json.loads(s, parse_constant=_reject_nonfinite_constant)
         return True
     except ValueError:
         return False

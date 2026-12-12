@@ -15,6 +15,11 @@ from evals.utils.test import TestCompletionFn
     [
         ('{"foo": "bar"}', True),
         ("notjson", False),
+        ("NaN", False),
+        ('{"value": Infinity}', False),
+        ("[-Infinity]", False),
+        ('{"value": "NaN"}', True),
+        ("[1e400, null, true]", True),
     ],
 )
 def test_eval_sample(
