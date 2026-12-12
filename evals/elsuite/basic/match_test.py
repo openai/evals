@@ -82,3 +82,21 @@ def test_eval_sample_raises(sample: Any, expected_error: Type):
 
     with raises(expected_error):
         eval.eval_sample(sample, None)
+
+
+@mark.parametrize("max_tokens", [None, 48])
+def test_eval_sample_forwards_configured_completion_budget(max_tokens):
+    completion_fn = TestCompletionFn("world")
+    settings = {} if max_tokens is None else {"max_tokens": max_tokens}
+    match_eval = Match(
+        completion_fns=[completion_fn],
+        samples_jsonl="",
+        eval_registry_path=Path("."),
+        **settings,
+    )
+    recorder = DummyRecorder(None)
+    with recorder.as_default_recorder("x"), patch.object(
+        TestCompletionFn, "__call__", wraps=completion_fn.__call__
+    ) as complete:
+        match_eval.eval_sample({"input": "Hello", "ideal": "world"}, None)
+        complete.assert_called_once_with(prompt="Hello", temperature=0.0, **settings)
