@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 import evals
 import evals.metrics
@@ -12,7 +12,7 @@ class Match(evals.Eval):
         completion_fns: list[CompletionFn],
         samples_jsonl: str,
         *args,
-        max_tokens: int = 500,
+        max_tokens: Optional[int] = None,
         num_few_shot: int = 0,
         few_shot_jsonl: str = None,
         **kwargs,
@@ -43,9 +43,13 @@ class Match(evals.Eval):
                 prompt += s["sample"]
             prompt += sample["input"][-1:]
 
+        completion_options = {}
+        if self.max_tokens is not None:
+            completion_options["max_tokens"] = self.max_tokens
         result = self.completion_fn(
             prompt=prompt,
             temperature=0.0,
+            **completion_options,
         )
         sampled = result.get_completions()[0]
 
