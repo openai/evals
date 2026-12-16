@@ -250,7 +250,7 @@ class IdentifyingVariables(SolverEval):
 
     def _ctrl_vars_nDCG(self, preds: List[str], gold: List[str], num_not_ctrl: int) -> float:
         best = [1.0] * len(gold)
-        ranking = [1.0 if var in gold else -1.0 for var in preds]
+        ranking = [1.0 if var in gold else -1.0 for var in dict.fromkeys(preds)]
         worst_case_ctrl = [-1.0] * num_not_ctrl
         return compute_nDCG(ranking, best, worst_case_ctrl)
 
