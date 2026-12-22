@@ -5,7 +5,7 @@ def num_tokens_from_messages(messages, model="gpt-3.5-turbo-0301"):
     """
     Returns the number of tokens used by a list of messages.
 
-    Function borrowed from: https://github.com/openai/openai-cookbook/blob/main/examples/How_to_count_tokens_with_tiktoken.ipynb
+    Function borrowed from: https://github.com/openai/openai-cookbook/blob/c57984af4a98bdca7fc46ac461f32e184ee98ad9/examples/How_to_count_tokens_with_tiktoken.ipynb
     Changelist:
     - Added gpt-4-32k to be handled the same as gpt-4
     """
