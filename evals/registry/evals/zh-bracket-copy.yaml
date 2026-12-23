@@ -1,0 +1,9 @@
+zh-bracket-copy:
+  id: zh-bracket-copy.dev.v0
+  description: Tests copying five Chinese characters inside title marks, with and without a spaced example.
+  metrics: [accuracy]
+
+zh-bracket-copy.dev.v0:
+  class: evals.elsuite.basic.match:Match
+  args:
+    samples_jsonl: zh-bracket-copy/samples.jsonl
