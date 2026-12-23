@@ -2,6 +2,8 @@ import asyncio
 from pathlib import Path
 from unittest.mock import Mock
 
+import pytest
+
 import evals.eval as eval_module
 from evals.api import DummyCompletionFn
 
@@ -14,8 +16,9 @@ class _AsyncProgressEval(eval_module.Eval):
         raise NotImplementedError
 
 
-def test_async_progress_total_uses_scheduled_work_count(monkeypatch):
-    monkeypatch.setattr(eval_module, "_MAX_SAMPLES", 2)
+@pytest.mark.parametrize(("max_samples", "expected_total"), [(0, 0), (2, 2), (None, 5)])
+def test_async_progress_total_uses_scheduled_work_count(monkeypatch, max_samples, expected_total):
+    monkeypatch.setattr(eval_module, "_MAX_SAMPLES", max_samples)
 
     progress_totals = []
 
@@ -44,5 +47,5 @@ def test_async_progress_total_uses_scheduled_work_count(monkeypatch):
         )
     )
 
-    assert len(completed) == 2
-    assert progress_totals == [2]
+    assert len(completed) == expected_total
+    assert progress_totals == [expected_total]
