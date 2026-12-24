@@ -36,6 +36,16 @@ def test_make_abc_shuffle_keeps_correct_answer_label_in_sync() -> None:
         assert labelled[correct_answer] == "blue"
 
 
+def test_make_abc_shuffle_tracks_correct_index_with_duplicate_answers(monkeypatch) -> None:
+    rng = random.Random()
+    monkeypatch.setattr(rng, "shuffle", lambda indices: indices.reverse())
+
+    options, correct_answer = make_abc(["blue", "green", "blue"], correct_idx=0, rng=rng)
+
+    assert options == "A) blue\nB) green\nC) blue"
+    assert correct_answer == "C"
+
+
 def test_make_abc_shuffle_is_reproducible_for_the_same_seed() -> None:
     answers = ["red", "green", "blue", "yellow"]
 
