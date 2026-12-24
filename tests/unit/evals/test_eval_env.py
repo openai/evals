@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import nullcontext
 from importlib import import_module
 from types import SimpleNamespace
@@ -94,3 +95,41 @@ def test_solver_gentle_interrupt_flag(monkeypatch, value, gentle):
     else:
         with pytest.raises(KeyboardInterrupt):
             SolverEval.eval_all_samples(eval_instance, recorder, ["sample"])
+
+
+@pytest.mark.parametrize(
+    "value, show_progress, disabled",
+    [
+        ("off", True, True),
+        (" ON ", False, False),
+        (None, True, False),
+        (None, False, True),
+    ],
+)
+def test_async_progress_flag(monkeypatch, value, show_progress, disabled):
+    if value is None:
+        monkeypatch.delenv("EVALS_SHOW_EVAL_PROGRESS", raising=False)
+    else:
+        monkeypatch.setenv("EVALS_SHOW_EVAL_PROGRESS", value)
+    module = import_module("evals.eval")
+    monkeypatch.setattr(module, "_MAX_SAMPLES", None)
+    progress = []
+    completed = []
+
+    def fake_tqdm(iterable, *, total, disable):
+        progress.append(disable)
+        return iterable
+
+    async def evaluate(item):
+        sample, idx = item
+        completed.append(sample)
+        return idx, None
+
+    monkeypatch.setattr(module, "tqdm", fake_tqdm)
+    asyncio.run(
+        Eval.async_eval_all_samples(
+            SimpleNamespace(), evaluate, [1, 2, 3], show_progress=show_progress
+        )
+    )
+    assert progress == [disabled]
+    assert sorted(completed) == [1, 2, 3]

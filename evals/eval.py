@@ -104,6 +104,7 @@ class Eval(abc.ABC):
         **_kwargs: Any,
     ):
         work_items = _index_samples(samples)
+        show_progress = _env_bool("EVALS_SHOW_EVAL_PROGRESS", show_progress)
         semaphore = asyncio.Semaphore(concurrency)
 
         async def eval_fn_with_semaphore(args):
