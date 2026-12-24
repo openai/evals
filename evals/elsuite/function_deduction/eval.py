@@ -263,8 +263,9 @@ class FunctionDeductionEval(SolverEval):
         return result
 
     def _parse_raw_response(self, response: str) -> Union[Tuple[int], Tuple[int, int, int]]:
-        #   Remove all non-numbers first. This way we accept also e.g. "1, 2, 3", "[1, 2, 3]", '"1", "2", "3"' etc.
-        response = re.sub(r"[^0-9\s-]", " ", response)
+        # Only split on list punctuation. Leave decimals such as 1.2 intact
+        # so int() rejects them instead of turning them into two guesses.
+        response = re.sub(r"""[,;\[\]()'"]""", " ", response)
 
         vals = tuple(int(x) for x in response.split())
         if len(vals) not in (1, 3):
