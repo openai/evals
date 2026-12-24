@@ -1,0 +1,11 @@
+recursive-edit-attribution:
+  id: recursive-edit-attribution.dev.v0
+  description: >-
+    Tests whether a model can isolate the effect of changing an agent's editor
+    from gains due to the starting target or later self-edits in paired experiments.
+  metrics: [accuracy]
+
+recursive-edit-attribution.dev.v0:
+  class: evals.elsuite.basic.json_match:JsonMatch
+  args:
+    samples_jsonl: recursive-edit-attribution/samples.jsonl
