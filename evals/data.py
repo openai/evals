@@ -205,7 +205,10 @@ class EnhancedJSONEncoder(json.JSONEncoder):
         self.exclude_keys = exclude_keys if exclude_keys else []
 
     def default(self, o: Any) -> str:
-        return _to_py_types(o, self.exclude_keys)
+        converted = _to_py_types(o, self.exclude_keys)
+        if converted is o:
+            return super().default(o)
+        return converted
 
 
 def jsondumps(o: Any, ensure_ascii: bool = False, **kwargs: Any) -> str:
