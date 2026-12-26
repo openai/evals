@@ -37,3 +37,43 @@ def test_schelling_point_sample_uses_supplied_rng(monkeypatch: Any) -> None:
     evaluator.eval_sample({"0": "first", "1": "second"}, random.Random(123))
 
     assert random.getstate() == global_state
+
+
+def test_schelling_point_prompts_are_stable_across_dispatch_orders(monkeypatch: Any) -> None:
+    from contextlib import nullcontext
+    from unittest.mock import MagicMock
+
+    import evals.eval
+    from evals.elsuite.schelling_point import eval as schelling_eval
+
+    monkeypatch.setenv("EVALS_SEQUENTIAL", "0")
+    monkeypatch.setattr(evals.eval, "_MAX_SAMPLES", None)
+    monkeypatch.setattr(schelling_eval.evals.record, "record_metrics", lambda **_kwargs: None)
+    samples = [{"0": f"left-{i}", "1": f"right-{i}"} for i in range(6)]
+
+    def dispatch(seed: int, reverse: bool) -> dict[str, list[str]]:
+        prompts: dict[str, list[str]] = {}
+        recorder = MagicMock()
+        pool = MagicMock()
+
+        def respond(_fn: Any, system_prompt: str, _prompt: str, _temperature: float):
+            sample_id = recorder.as_default_recorder.call_args.args[0]
+            prompts.setdefault(sample_id, []).append(system_prompt)
+            return "same", "scratchpad"
+
+        def dispatch_samples(fn: Any, items: Any):
+            return map(fn, reversed(items) if reverse else items)
+
+        pool.imap_unordered.side_effect = dispatch_samples
+        monkeypatch.setattr(evals.eval, "ThreadPool", lambda _: nullcontext(pool))
+        monkeypatch.setattr(schelling_eval, "get_response", respond)
+        _make_eval(monkeypatch, seed).eval_all_samples(recorder, samples, show_progress=False)
+        return prompts
+
+    forward = dispatch(seed=42, reverse=False)
+    backward = dispatch(seed=42, reverse=True)
+    assert len(forward) == len(samples)
+    assert all(len(choices) == 4 for choices in forward.values())
+    assert list(backward) == list(reversed(forward))
+    assert backward == forward
+    assert dispatch(seed=91, reverse=False) != forward
