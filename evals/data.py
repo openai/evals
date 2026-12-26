@@ -146,7 +146,8 @@ def get_json(path) -> dict:
 def iter_jsonls(paths: Union[str, list[str]], line_limit=None) -> Iterator[dict]:
     """
     For each path in the input, iterate over the jsonl files in that path.
-    Look in subdirectories recursively, skipping directory symlinks.
+    Look in subdirectories recursively, skipping directory symlinks encountered
+    during recursive traversal. Explicit directory symlink paths are accepted.
 
     Use an iterator to conserve memory.
     """

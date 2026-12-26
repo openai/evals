@@ -82,3 +82,33 @@ def test_iter_jsonls_skips_directory_symlink_cycle(tmp_path):
         pytest.skip("Directory symlinks unavailable")
 
     assert list(iter_jsonls(str(tmp_path), line_limit=2)) == [{"id": 1}]
+
+
+@pytest.mark.parametrize("load", [iter_jsonls, get_jsonls])
+def test_jsonls_directory_symlink_alias(tmp_path, load):
+    child = tmp_path / "child.jsonl"
+    child.mkdir()
+    (child / "rows.jsonl").write_text('{"id": 1}\n', encoding="utf-8")
+    alias = tmp_path / "alias.jsonl"
+    try:
+        alias.symlink_to(child, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks unavailable")
+
+    assert list(load([str(tmp_path)])) == [{"id": 1}]
+    assert list(load([str(alias)])) == [{"id": 1}]
+
+
+@pytest.mark.parametrize("load", [iter_jsonls, get_jsonls])
+def test_jsonls_file_symlink_alias(tmp_path, load):
+    root = tmp_path / "dataset"
+    root.mkdir()
+    source = tmp_path / "rows.jsonl"
+    source.write_text('{"id": 1}\n', encoding="utf-8")
+    alias = root / "alias.jsonl"
+    try:
+        alias.symlink_to(source)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks unavailable")
+
+    assert list(load([str(root)])) == [{"id": 1}]
