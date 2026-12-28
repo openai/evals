@@ -204,7 +204,7 @@ class EnhancedJSONEncoder(json.JSONEncoder):
         super().__init__(**kwargs)
         self.exclude_keys = exclude_keys if exclude_keys else []
 
-    def default(self, o: Any) -> str:
+    def default(self, o: Any) -> Any:
         return _to_py_types(o, self.exclude_keys)
 
 
