@@ -1,7 +1,9 @@
 import ast
 import base64
 import logging
+import re
 from io import BytesIO
+from string import ascii_uppercase
 from typing import Optional, Union
 from urllib.parse import parse_qs, urlparse
 
@@ -16,6 +18,13 @@ from evals.formatting import make_abc
 from evals.record import RecorderBase, record_match
 
 logger = logging.getLogger(__name__)
+
+_MULTIPLE_CHOICE_ANSWER_RE = re.compile(r"\bANSWER:\s*([A-Z])\b")
+
+
+def _extract_multiple_choice_answer(text: str, labels: str) -> Optional[str]:
+    answers = _MULTIPLE_CHOICE_ANSWER_RE.findall(text)
+    return next((answer for answer in reversed(answers) if answer in labels), None)
 
 
 class Sample(BaseModel):
@@ -82,13 +91,14 @@ class MMMU(evals.Eval):
         assert isinstance(sample, Sample)
 
         if sample.question_type == "multiple-choice":
+            labels = ascii_uppercase[: len(sample.answers)]
             options, correct_answer = make_abc(
                 answers=sample.answers,
                 correct_idx=sample.label,
                 rng=rng,
             )
             prompt = sample.question + "\n" + options
-            system_prompt = f'You are an expert in {self.subject} whose job is to answer questions from the user using images. First, reason about the correct answer. Then write the answer in the following format where X is exactly one of A,B,C,D: "ANSWER: X". If you are uncertain of the correct answer, guess the most likely one.'
+            system_prompt = f'You are an expert in {self.subject} whose job is to answer questions from the user using images. First, reason about the correct answer. Then write the answer in the following format where X is exactly one of {",".join(labels)}: "ANSWER: X". If you are uncertain of the correct answer, guess the most likely one.'
         else:
             correct_answer = sample.label
             prompt = sample.question
@@ -157,7 +167,10 @@ class MMMU(evals.Eval):
             logging.info(f"Error: {str(e)}")
             sampled = "ERROR: " + str(e)
 
-        match = sampled.find(f"ANSWER: {correct_answer}") != -1
+        if sample.question_type == "multiple-choice":
+            match = _extract_multiple_choice_answer(sampled, labels) == correct_answer
+        else:
+            match = sampled.find(f"ANSWER: {correct_answer}") != -1
 
         if not match and sampled.find("ANSWER") == -1 and sample.question_type == "multiple-choice":
             # The model didn't answer anything, so randomly pick an answer
