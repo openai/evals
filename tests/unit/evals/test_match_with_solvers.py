@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from pytest import mark
+
 from evals.elsuite.basic.match_with_solvers import MatchWithSolvers
 from evals.record import DummyRecorder
 from evals.solvers.solver import DummySolver, Solver, SolverResult
@@ -50,3 +52,22 @@ def test_match_with_solvers_capitalizes_every_ideal() -> None:
         picked = evaluator.eval_sample(StaticSolver("Second"), sample, None)
 
     assert picked == "Second"
+
+
+@mark.parametrize(
+    "ideals, output, expected_pick",
+    [
+        (["yes", ""], "no", None),
+        (["", "yes"], "yes", "yes"),
+        (["yes", ""], "", ""),
+        (["yes", ""], " ", None),
+        ("", "no", None),
+    ],
+)
+def test_empty_ideal_only_matches_empty_output(ideals, output, expected_pick) -> None:
+    sample = {"input": [{"role": "user", "content": "Question"}], "ideal": ideals}
+
+    with DummyRecorder(None).as_default_recorder("x"):
+        picked = _eval().eval_sample(StaticSolver(output), sample, None)
+
+    assert picked == expected_pick

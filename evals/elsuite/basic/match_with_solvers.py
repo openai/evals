@@ -60,9 +60,7 @@ class MatchWithSolvers(SolverEval):
         ideals = sample["ideal"] if isinstance(sample["ideal"], list) else [sample["ideal"]]
         expected = list(
             dict.fromkeys(
-                candidate
-                for ideal in ideals
-                for candidate in (ideal, ideal.capitalize())
+                candidate for ideal in ideals for candidate in (ideal, ideal.capitalize())
             )
         )
 
@@ -70,6 +68,8 @@ class MatchWithSolvers(SolverEval):
             prompt=sample["input"],
             sampled=output,
             expected=expected,
+            # The matcher uses startswith, so an empty option would match every output.
+            options=[answer for answer in expected if answer or output == ""],
         )
 
     def run(self, recorder):
