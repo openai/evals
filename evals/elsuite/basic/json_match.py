@@ -33,7 +33,9 @@ def json_match(sampled_json: Any, correct_json: Any) -> bool:
             return all(json_match(s, c) for s, c in zip(slist, clist))
         else:
             return False
-    # Not a structured item: do a direct comparison
+    # JSON booleans are distinct from numbers even though bool subclasses int.
+    if isinstance(sampled_json, bool) != isinstance(correct_json, bool):
+        return False
     return sampled_json == correct_json
 
 
