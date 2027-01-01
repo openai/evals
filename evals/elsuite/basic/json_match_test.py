@@ -29,6 +29,10 @@ from evals.utils.test import TestCompletionFn
         ('{ "key": 100 }', '{ "key": 100 }', dict(accuracy=1.0)),
         # Numerical values are not accepted if they differ
         ('{ "key": 100 }', '{ "key": 100.1 }', dict(accuracy=0)),
+        # JSON booleans are distinct from numbers
+        ('{ "key": true }', '{ "key": 1 }', dict(accuracy=0)),
+        ('{ "key": 0 }', '{ "key": false }', dict(accuracy=0)),
+        ('{ "key": true }', '{ "key": true }', dict(accuracy=1.0)),
         # Completion is accepted if it is found in an array of valid answers
         ('{ "key": 100 }', ['{ "key": 100.1 }', '{ "key": 100 }'], dict(accuracy=1.0)),
         # Completion is not accepted if it is not found in an array of valid answers
