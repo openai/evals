@@ -252,6 +252,7 @@ class RecorderBase:
         data = {
             "type": type(error).__name__,
             "message": str(error),
+            "msg": msg,
         }
         data.update(kwargs)
         self.record_event("error", data)
