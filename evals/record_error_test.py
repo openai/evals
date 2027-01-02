@@ -20,9 +20,7 @@ def test_record_error_keeps_the_message(tmp_path):
         recorder.record_error("could not grade the sample", ValueError("bad json"))
     recorder.flush_events()
 
-    events = [
-        json.loads(line) for line in log_path.read_text().splitlines() if line.strip()
-    ]
+    events = [json.loads(line) for line in log_path.read_text().splitlines() if line.strip()]
     error_events = [event for event in events if event.get("type") == "error"]
 
     assert len(error_events) == 1
