@@ -22,6 +22,43 @@ def _purple(str: str) -> str:
     return f"\033[1;35m{str}\033[0m"
 
 
+def _to_number(x: str) -> Union[int, float, str]:
+    try:
+        return int(x)
+    except (ValueError, TypeError):
+        pass
+    try:
+        return float(x)
+    except (ValueError, TypeError):
+        pass
+    return x
+
+
+def parse_extra_eval_params(
+    param_str: Optional[str],
+) -> Mapping[str, Union[str, int, float]]:
+    """Parse a string of the form "key1=value1,key2=value2" into a dict.
+
+    Only the first "=" in each pair separates the key from the value, so values may contain "=".
+    """
+    if not param_str:
+        return {}
+
+    str_dict = dict(kv.split("=", 1) for kv in param_str.split(","))
+    return {k: _to_number(v) for k, v in str_dict.items()}
+
+
+def parse_completion_args(param_str: Optional[str]) -> dict[str, str]:
+    """Parse a string of the form "key1=value1,key2=value2" into a dict of strings.
+
+    Only the first "=" in each pair separates the key from the value, so values may contain "=".
+    """
+    if not param_str:
+        return {}
+
+    return {k: v for k, v in (kv.split("=", 1) for kv in param_str.split(",") if kv)}
+
+
 def get_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run evals through the API")
     parser.add_argument(
@@ -133,27 +170,6 @@ def run(args: OaiEvalArguments, registry: Optional[Registry] = None) -> str:
         eval_spec is not None
     ), f"Eval {args.eval} not found. Available: {list(sorted(registry._evals.keys()))}"
 
-    def parse_extra_eval_params(
-        param_str: Optional[str],
-    ) -> Mapping[str, Union[str, int, float]]:
-        """Parse a string of the form "key1=value1,key2=value2" into a dict."""
-        if not param_str:
-            return {}
-
-        def to_number(x: str) -> Union[int, float, str]:
-            try:
-                return int(x)
-            except (ValueError, TypeError):
-                pass
-            try:
-                return float(x)
-            except (ValueError, TypeError):
-                pass
-            return x
-
-        str_dict = dict(kv.split("=") for kv in param_str.split(","))
-        return {k: to_number(v) for k, v in str_dict.items()}
-
     extra_eval_params = parse_extra_eval_params(args.extra_eval_params)
 
     if eval_spec.args is None:
@@ -162,8 +178,7 @@ def run(args: OaiEvalArguments, registry: Optional[Registry] = None) -> str:
         eval_spec.args.update(extra_eval_params)
 
     # If the user provided an argument to --completion_args, parse it into a dict here, to be passed to the completion_fn creation **kwargs
-    completion_args = args.completion_args.split(",")
-    additional_completion_args = {k: v for k, v in (kv.split("=") for kv in completion_args if kv)}
+    additional_completion_args = parse_completion_args(args.completion_args)
 
     completion_fns = args.completion_fn.split(",")
     completion_fn_instances = [
