@@ -115,7 +115,7 @@ def _get_average_metric(
 def get_bootstrap_accuracy_std(results: List[Dict[str, str]], num_samples: int = 1000) -> float:
     results = [sample for sample in results if sample["question_type"] != "translation"]
     vals = [result["correct"] for result in results]
-    return np.std([np.mean(random.sample(vals, len(vals) // 2)) for _ in range(1000)])
+    return np.std([np.mean(random.sample(vals, len(vals) // 2)) for _ in range(num_samples)])
 
 
 def render_intermediate_prompt(sections_viewed: Dict[str, Set]) -> str:
