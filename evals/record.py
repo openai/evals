@@ -288,7 +288,7 @@ class DummyRecorder(RecorderBase):
             return
 
         base_eval_spec = registry.get_base_eval(self.run_spec.base_eval)
-        if base_eval_spec and len(base_eval_spec.metrics) >= 1:
+        if base_eval_spec and base_eval_spec.metrics:
             primary_metric = base_eval_spec.metrics[0]
         else:
             primary_metric = "accuracy"
