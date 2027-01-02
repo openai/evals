@@ -25,8 +25,10 @@ def get_dataset(url: str) -> list[Sample]:
 
         path = parsed.netloc
 
-        dataset = load_dataset(path, **query)
         if path == "hellaswag":
+            # `datasets` no longer runs the script-based hellaswag dataset, so read the
+            # same contexts and endings from the Rowan/hellaswag mirror.
+            dataset = load_dataset("Rowan/hellaswag", **query)
             return [
                 Sample(
                     question=sample["ctx"],
@@ -35,7 +37,9 @@ def get_dataset(url: str) -> list[Sample]:
                 )
                 for sample in dataset
             ]
-        elif path == "hendrycks_test":
+
+        dataset = load_dataset(path, **query)
+        if path == "hendrycks_test":
             return [
                 Sample(
                     question=sample["question"],
