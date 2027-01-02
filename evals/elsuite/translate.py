@@ -8,6 +8,47 @@ from evals.api import CompletionFn
 from evals.prompt.base import is_chat_prompt
 
 
+def _as_reference_list(expected: Any) -> list[str]:
+    """Return one sample's reference answers as a list.
+
+    ``record_match`` unwraps a single-element list, so a sample with one
+    reference answer is recorded as a string and a sample with several is
+    recorded as a list.
+
+    Args:
+        expected: The ``expected`` value recorded for one match event.
+
+    Returns:
+        The sample's reference answers as a list of strings.
+    """
+    if isinstance(expected, (list, tuple)):
+        return list(expected)
+    return [expected]
+
+
+def _reference_streams(references: list[list[str]]) -> list[list[str]]:
+    """Transpose per-sample references into sacrebleu reference streams.
+
+    sacrebleu expects one stream per reference index, and every stream holds
+    one reference for each hypothesis. Samples with fewer reference answers
+    repeat their last one so the streams line up with the hypotheses.
+
+    Args:
+        references: Reference answers for each evaluated sample.
+
+    Returns:
+        Reference streams in the shape sacrebleu's ``corpus_score`` expects.
+    """
+    num_streams = max(len(sample_references) for sample_references in references)
+    return [
+        [
+            sample_references[min(index, len(sample_references) - 1)]
+            for sample_references in references
+        ]
+        for index in range(num_streams)
+    ]
+
+
 class Translate(evals.Eval):
     def __init__(
         self,
@@ -72,8 +113,8 @@ class Translate(evals.Eval):
         events = recorder.get_events("match")
 
         sampled = list(map(lambda e: e.data["sampled"], events))
-        expected = list(map(lambda e: e.data["expected"], events))
-        sacrebleu_score = BLEU().corpus_score(sampled, [expected]).score
+        references = [_as_reference_list(e.data["expected"]) for e in events]
+        sacrebleu_score = BLEU().corpus_score(sampled, _reference_streams(references)).score
 
         return {
             "accuracy": evals.metrics.get_accuracy(events),
