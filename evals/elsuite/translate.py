@@ -71,6 +71,11 @@ class Translate(evals.Eval):
         self.eval_all_samples(recorder, samples)
         events = recorder.get_events("match")
 
+        if not events:
+            # A run that recorded no matches has no corpus to score, so report the
+            # same missing value that get_accuracy reports instead of failing in sacrebleu.
+            return {"accuracy": float("nan"), "sacrebleu_score": float("nan")}
+
         sampled = list(map(lambda e: e.data["sampled"], events))
         expected = list(map(lambda e: e.data["expected"], events))
         sacrebleu_score = BLEU().corpus_score(sampled, [expected]).score
