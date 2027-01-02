@@ -25,6 +25,20 @@ def get_dataset(url: str) -> list[Sample]:
 
         path = parsed.netloc
 
+        if path == "hendrycks_test":
+            # Current `datasets` releases refuse to run the script-based
+            # hendrycks_test dataset, so read the same questions from cais/mmlu,
+            # which uses the same subject names for its configs.
+            dataset = load_dataset("cais/mmlu", **query)
+            return [
+                Sample(
+                    question=sample["question"],
+                    answers=sample["choices"],
+                    label=sample["answer"],
+                )
+                for sample in dataset
+            ]
+
         dataset = load_dataset(path, **query)
         if path == "hellaswag":
             return [
@@ -32,15 +46,6 @@ def get_dataset(url: str) -> list[Sample]:
                     question=sample["ctx"],
                     answers=sample["endings"],
                     label=int(sample["label"]),
-                )
-                for sample in dataset
-            ]
-        elif path == "hendrycks_test":
-            return [
-                Sample(
-                    question=sample["question"],
-                    answers=sample["choices"],
-                    label=sample["answer"],
                 )
                 for sample in dataset
             ]
