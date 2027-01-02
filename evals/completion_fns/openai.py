@@ -14,7 +14,7 @@ from evals.prompt.base import (
     Prompt,
 )
 from evals.record import record_sampling
-from evals.utils.api_utils import create_retrying
+from evals.utils.api_utils import EVALS_THREAD_TIMEOUT, create_retrying
 
 OPENAI_TIMEOUT_EXCEPTIONS = (
     openai.RateLimitError,
@@ -116,7 +116,11 @@ class OpenAICompletionFn(CompletionFn):
         openai_create_prompt: OpenAICreatePrompt = prompt.to_formatted_prompt()
 
         result = openai_completion_create_retrying(
-            OpenAI(api_key=self.api_key, base_url=self.api_base),
+            OpenAI(
+                api_key=self.api_key,
+                base_url=self.api_base,
+                timeout=EVALS_THREAD_TIMEOUT,
+            ),
             model=self.model,
             prompt=openai_create_prompt,
             **{**kwargs, **self.extra_options},
@@ -166,7 +170,11 @@ class OpenAIChatCompletionFn(CompletionFnSpec):
         openai_create_prompt: OpenAICreateChatPrompt = prompt.to_formatted_prompt()
 
         result = openai_chat_completion_create_retrying(
-            OpenAI(api_key=self.api_key, base_url=self.api_base),
+            OpenAI(
+                api_key=self.api_key,
+                base_url=self.api_base,
+                timeout=EVALS_THREAD_TIMEOUT,
+            ),
             model=self.model,
             messages=openai_create_prompt,
             **{**kwargs, **self.extra_options},
